@@ -63,6 +63,14 @@ function roster(d, id) {
   const now = new Date(), vals = sh.getDataRange().getValues();
   let mine = -1;
   for (let i = 1; i < vals.length; i++) if (String(vals[i][9]) === id) { mine = i; break; }
+  // Same person on a new device (on iPhone, Safari and the Home Screen app count as two):
+  // match first + last name, role and team, and move their row to this device instead of adding a duplicate.
+  if (mine < 0) {
+    const k = x => String(x || '').trim().toLowerCase();
+    for (let i = vals.length - 1; i >= 1; i--) {
+      if (k(vals[i][1]) === k(first) && k(vals[i][2]) === k(last) && k(vals[i][3]) === k(d.role) && k(vals[i][4]) === k(d.teamName)) { mine = i; break; }
+    }
+  }
   // Codes are assigned here, never by the athlete: first initial + first 3 letters of last name.
   // If someone else already has it, the next person gets JLEE2, JLEE3, and so on.
   const base = baseCode(first, last);
@@ -76,7 +84,7 @@ function roster(d, id) {
   const row = [code, first, last, clean(d.role, 10), clean(d.teamName, 40), clean(d.pos, 40), clean(d.num, 3)];
   if (mine > 0) {
     sh.getRange(mine + 1, 1, 1, 7).setValues([row]);
-    sh.getRange(mine + 1, 9).setValue(now);
+    sh.getRange(mine + 1, 9, 1, 2).setValues([[now, id]]);
     return reply({ ok: true, updated: true, code: code });
   }
   sh.appendRow(row.concat([now, now, id]));

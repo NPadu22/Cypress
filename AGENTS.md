@@ -52,3 +52,5 @@ A mobile-first web app for Cypress College athletes (adults, all sports): sports
 - The Chargers site blocks automated fetches; schedules are entered in the sheet.
 
 - Locker (`vMe`): earned stickers on the door (`STAMPS`, `stickersEarned`, `lkStats` keeps bests in `cy_lkbest` so pruned days never remove a sticker; `stickerCheck` toasts new ones). Tap the locker door to swing it open (`lkOpen`, `.lk-wrap.open`); inside (`lockerInside`): sport gear (`GEAR`), a taped staff note by sport and position (`POSNOTE` via `POSGRP`), and a brass plate from `HOF`. Sticker book lists all, with how to earn each.
+
+- iPhone storage: Safari and a Home Screen web app keep separate localStorage, so a Safari sign-up doesn't carry over. On an iOS browser with no profile, `iosGate()` shows `vIosGate()` (add to Home Screen first, sign up from the icon), with a "use it in the browser" escape (`cy_ios_browser_ok`). The Apps Script also matches the same person (first + last + role + team) on a new device and moves their roster row to it, so they keep their code instead of getting a duplicate.

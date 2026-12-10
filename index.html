@@ -725,6 +725,11 @@ body[data-gameday="1"] .sb-coach{background:#111;color:#eee;border-color:#2A2A2A
 .od-big{display:flex;align-items:center;gap:12px;margin:6px 0 4px}.od-big b{font:700 3.4rem/1 var(--display);color:#FED41F}.od-big span{font:700 .78rem/1.2 var(--mono);letter-spacing:.1em;text-transform:uppercase}
 .od-sub{margin:0;font-weight:600;font-size:.9rem}.od-tip{margin:10px 0 0;font-size:.82rem;opacity:.85;border-top:1px solid rgba(255,255,255,.15);padding-top:10px}
 body[data-gameday="1"] .od-hero{background:#111}
+.iosgate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 18px}
+.ig-card{background:var(--surface,#fff);border-radius:20px;padding:26px 22px;max-width:420px;width:100%;text-align:center;box-shadow:0 10px 30px rgba(0,56,118,.15);border-top:6px solid #FED41F}
+.ig-logo{width:72px;height:72px;border-radius:16px;margin-bottom:12px}.ig-card .eye{font:700 .62rem var(--mono);letter-spacing:.16em;text-transform:uppercase;color:#B08A00;margin:0}
+.ig-card h1{font:800 1.5rem/1.1 var(--display);color:#003876;text-transform:uppercase;margin:6px 0 8px}.ig-lead{font-size:.92rem;line-height:1.4;color:var(--muted,#5b6b80);margin:0 0 14px}
+.ig-card .a2-steps{text-align:left}.ig-arrow{font:700 .7rem var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#003876;margin:14px 0 6px}
 .glance{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .gl-day{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px;min-width:0;display:flex;flex-direction:column;gap:6px}
 .gl-day.now{border:2px solid #FED41F;box-shadow:0 2px 8px rgba(0,56,118,.08)}
@@ -1417,6 +1422,7 @@ function paintBg(){const id=(draft.p&&draft.p.sport)||(profile&&profile.sport)||
 function render(){
  applyPrefs();paintBg();
  const app=document.getElementById("app");
+ if(!profile&&!draft.editingProfile&&iosGate()){app.innerHTML=vIosGate();document.getElementById("tabs").innerHTML="";return}
  if(!profile||draft.editingProfile){app.innerHTML=vOnboard();document.getElementById("tabs").innerHTML="";return}
  if(!profile.consentAt||(profile.consentV||1)<2){app.innerHTML=topbar()+vConsent();renderTabs(true);return}
  if(needsStop()){app.innerHTML=topbar()+vStop();renderTabs(true);return}
@@ -2316,13 +2322,29 @@ function a2hs(force){
   :[[dots,"Tap the <b>⋮ menu</b> in Chrome"],[plus,"Tap <b>Add to Home screen</b> or <b>Install app</b>"],[addb,"Tap <b>Add</b> or <b>Install</b>"]];
  const inst=deferredInstall&&!ios;
  const el=document.createElement("div");el.className="a2hs";el.setAttribute("role","dialog");el.setAttribute("aria-label","Add At the Clinic to your Home Screen");
- el.innerHTML=`<div class="a2-sheet"><img class="a2-icon" src="icon-180.png" alt=""><h3>Put At the Clinic on your Home Screen</h3><p class="muted small">Opens like an app, full screen, with the Charger logo.</p>
+ el.innerHTML=`<div class="a2-sheet"><img class="a2-icon" src="icon-180.png" alt=""><h3>Put At the Clinic on your Home Screen</h3><p class="muted small">Opens like an app, full screen, with the Charger logo.${ios&&profile?" On iPhone the Home Screen app starts fresh, so you'll sign up once more there.":""}</p>
   ${inst?`<button class="btn block" data-a2install="1">Install the app</button>`:`<ol class="a2-steps">${steps.map(([ic,tx])=>`<li><span class="a2-ic">${ic}</span><span>${tx}</span></li>`).join("")}</ol>`}
   <button class="btn block ${inst?"ghost":""}" data-a2later="1">Got it</button>
   <button class="linkbtn" data-a2done="1">I already added it</button></div>`;
  const img=el.querySelector(".a2-icon");img.addEventListener("error",()=>{img.src=LOGO},{once:true});
  document.body.appendChild(el);
 }
+/* iPhone: Safari and the Home Screen app keep separate storage, so signing up in Safari doesn't carry over.
+   On an iPhone browser, ask them to add the app to the Home Screen first and sign up from the icon. */
+const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+function iosGate(){let top=true;try{top=window.self===window.top}catch(e){top=false}
+ return isIOS()&&top&&!isStandalone()&&!/claude|anthropic/.test(location.hostname)&&location.protocol!=="file:"&&!store.get("ios_browser_ok",0)}
+function vIosGate(){const crios=/crios|fxios|edgios/i.test(navigator.userAgent);
+ const share='<svg class="a2i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg>';
+ const plus='<svg class="a2i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>';
+ const open=`<img class="a2i" src="icon-180.png" alt="" style="border-radius:6px">`;
+ const steps=[[share,crios?"Tap <b>Share</b> in the address bar":"Tap <b>Share</b> at the bottom of Safari (or <b>•••</b>, then <b>Share</b>)"],[plus,"Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>"],[open,"Open <b>At the Clinic</b> from your Home Screen and sign up there"]];
+ return `<div class="view iosgate"><div class="ig-card"><img class="ig-logo" src="icon-180.png" alt=""><p class="eye">At the Clinic · Cypress Chargers</p>
+  <h1>Add it to your Home Screen first</h1><p class="ig-lead">Then sign up from the icon. On iPhone, anything you set up here in the browser doesn't carry over to the Home Screen app.</p>
+  <ol class="a2-steps">${steps.map(([ic,tx])=>`<li><span class="a2-ic">${ic}</span><span>${tx}</span></li>`).join("")}</ol>
+  <p class="ig-arrow" aria-hidden="true">${crios?"↑":"↓"} ${crios?"Share is up top":"Share is down here"}</p>
+  <button class="linkbtn" data-iosok="1">Use it in the browser instead</button></div></div>`}
+document.addEventListener("click",e=>{if(e.target.closest("[data-iosok]")){store.set("ios_browser_ok",1);render()}});
 function closeA2hs(){const el=document.querySelector(".a2hs");if(el){el.classList.add("out");setTimeout(()=>el.remove(),300)}}
 function atNames(j){const n=(S().atName||"").split(/\s*(?:&|\band\b|,)\s*/).map(x=>x.trim().split(/\s+/)[0]).filter(Boolean);return n.length?n.join(j):"your athletic trainer"}
 function atCard(){const s=S();return `<div class="card stack"><p class="eyebrow">Cypress College · Athletic trainers</p><h3>${esc(s.atName||"Athletic Training Room")}</h3>
