@@ -109,6 +109,15 @@ section{display:flex;flex-direction:column;gap:12px}
 .btn[disabled]{opacity:.5;cursor:not-allowed}
 .linkbtn{background:none;border:0;padding:0;color:var(--gold-text);text-decoration:underline;cursor:pointer}
 .seg{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+:is(.seg,.qltabs).ov{padding-bottom:11px;background-image:linear-gradient(#003876,#003876),linear-gradient(rgba(0,56,118,.14),rgba(0,56,118,.14));background-size:calc(var(--sw,.5)*100%) 4px,100% 4px;background-position:calc(var(--sp,0)*100%) 100%,0 100%;background-repeat:no-repeat;border-radius:0}
+:is(.seg,.qltabs).ov:not(.end):not(.mid){-webkit-mask-image:linear-gradient(90deg,#000 84%,rgba(0,0,0,.25));mask-image:linear-gradient(90deg,#000 84%,rgba(0,0,0,.25))}
+:is(.seg,.qltabs).ov.mid{-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.25),#000 10%,#000 84%,rgba(0,0,0,.25));mask-image:linear-gradient(90deg,rgba(0,0,0,.25),#000 10%,#000 84%,rgba(0,0,0,.25))}
+:is(.seg,.qltabs).ov.end{-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.25),#000 16%);mask-image:linear-gradient(90deg,rgba(0,0,0,.25),#000 16%)}
+body[data-gameday="1"] :is(.seg,.qltabs).ov{background-image:linear-gradient(#FED41F,#FED41F),linear-gradient(rgba(254,212,31,.2),rgba(254,212,31,.2))}
+.subseg{margin-top:-2px}.subseg button{padding:6px 14px;font-size:.8rem}
+body[data-tab="eat"] .subseg{counter-reset:none}body[data-tab="eat"] .subseg button{counter-increment:none;background:transparent!important;color:#003876!important;border:1.5px solid #003876!important;flex-direction:row}body[data-tab="eat"] .subseg button::before{content:none}
+body[data-tab="eat"] .subseg button[aria-pressed="true"]{background:#FED41F!important;border-color:#FED41F!important}
+
 .seg::-webkit-scrollbar{display:none}
 .seg button,.choice button{flex:none;min-height:38px;padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:transparent;cursor:pointer;font-weight:600;font-size:.9rem}
 .seg button[aria-pressed="true"],.choice button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
@@ -1222,7 +1231,7 @@ function shareSoon(){clearTimeout(shareT);shareT=setTimeout(shareDays,1500)}
 function shareDays(){if(!profile||!profile.consentAt)return;const days=[...new Set([isoToday(),typeof jDay!=="undefined"?jDay:isoToday()])];
  days.forEach(iso=>{const snap=SHSNAP[iso]||(SHSNAP[iso]={e:{},w:null});const cur={};
   (J.days[iso]||[]).forEach(e=>{const what=(e.what||(e.photo?"(photo only)":"")).slice(0,120),h=[e.occ,e.time,what,e.gut||""].join("|");cur[e.id]=h;
-   if(snap.e[e.id]!==h)staffSend({t:"meal",date:iso,occ:e.occ||"",time:e.time||"",what,gut:e.gut||"",plan:e.note==="From meal plan"?"Yes":"",entryId:e.id})});
+   if(snap.e[e.id]!==h)staffSend({t:"meal",date:iso,occ:e.occ||"",time:e.time||"",what,gut:e.gut||"",plan:e.note==="From meal plan"?"Yes":"",note:e.note&&e.note!=="From meal plan"?e.note:"",entryId:e.id})});
   Object.keys(snap.e).forEach(id=>{if(!cur[id])staffSend({t:"mealdel",entryId:id})});snap.e=cur;
   const h=H[iso];if(h){const oz=h.n*BOTTLE;if(snap.w!==oz){staffSend({t:"water",date:iso,bottles:h.n,size:BOTTLE,oz,goal:hydroGoal(h)});snap.w=oz}}});
  Object.keys(SHSNAP).forEach(k=>{if(new Date(isoToday())-new Date(k)>10*864e5)delete SHSNAP[k]});store.set("shsnap",SHSNAP)}
@@ -1432,7 +1441,11 @@ function render(){
  try{document.body.dataset.gameday=profile&&isGameDay()?"1":""}catch(e){document.body.dataset.gameday=""}
  app.innerHTML=topbar()+V();
  renderTabs();
+ app.querySelectorAll(".seg,.qltabs").forEach(sg=>{const on=sg.querySelector('[aria-pressed="true"]');if(on&&sg.scrollWidth>sg.clientWidth)sg.scrollLeft=on.offsetLeft-sg.offsetLeft-(sg.clientWidth-on.offsetWidth)/2;segEdge(sg);sg.addEventListener("scroll",()=>segEdge(sg),{passive:true})});
 }
+/* Tab rows that scroll sideways get a visible track and faded edges, so it's clear there's more */
+function segEdge(sg){const ov=sg.scrollWidth>sg.clientWidth+2,x=sg.scrollLeft,end=x+sg.clientWidth>=sg.scrollWidth-4;if(ov){const r=sg.scrollWidth-sg.clientWidth;sg.style.setProperty("--sw",(sg.clientWidth/sg.scrollWidth).toFixed(3));sg.style.setProperty("--sp",(r?x/r:0).toFixed(3))}sg.classList.toggle("ov",ov);sg.classList.toggle("end",ov&&end);sg.classList.toggle("mid",ov&&!end&&x>4)}
+window.addEventListener("resize",()=>document.querySelectorAll("#app .seg,#app .qltabs").forEach(segEdge));
 function topbar(){
  const ini=esc((profile?.name||"?").trim().charAt(0).toUpperCase());
  return `<header class="topbar"><div class="wordmark"><img class="logo" src="${LOGO}" alt="Cypress Chargers" data-logotap="1"><span>At the Clinic<small>Cypress Chargers · Nutrition &amp; Athletic Training</small></span></div>
@@ -2183,7 +2196,7 @@ function vStash(){
   <details class="fold"><summary><span class="fsum"><b>Keep it fresh</b></span></summary><div class="ans"><p class="small">Restock every few weeks. Skip anything that melts. Toss swollen or leaking pouches. Protein bars: NSF Certified for Sport or Informed Sport only.</p></div></details>
   <p class="src">Source: USDA FSIS, Shelf-Stable Food Safety; ACSM/AND/DC Joint Position Statement, 2016</p>`;
 }
-let eatSeg="plan";
+let eatSeg="journal",planSub="plan";
 function consultCTA(topic){return `<section><div class="card consult-cta"><div class="grow"><span class="eyebrow">Sports dietitian</span><b>Book a consult with ${esc(S().rdName||"the dietitian")}</b><p class="small muted">${esc(topic)} Book through ${esc(atNames(" or "))}.</p></div><button class="btn" data-go="rd">Book a consult</button></div></section>`}
 function pantryHTML(){return `<section class="pantry"><h2>Free groceries for students</h2><div class="card stack"><p class="eyebrow">Cypress College</p><h3>Basic Needs Resource Center & Food Pantry</h3>
     <p class="small">Free for enrolled Cypress students. By appointment.</p>
@@ -2194,9 +2207,16 @@ function pantryHTML(){return `<section class="pantry"><h2>Free groceries for stu
     </div>
    
    <p class="small"><b>Short on food?</b> Tell us. It's confidential.</p></section>`}
+/* Eat › Journal: the fuel half of the Performance Journal, first thing when they open Eat */
+function eatJournalHTML(){jDay=isoToday();const L=(J.days[jDay]||[]).slice().sort((a,b)=>(a.time||"").localeCompare(b.time||"")),ck=CK[jDay];
+ return `<section><div class="row"><h2 class="grow">Today's fuel</h2><span class="stamp">${L.length}/3 for the Fuel log play</span></div>${quickLog()}
+  ${L.length?`<div class="card stack" style="gap:4px"><span class="eyebrow">Logged today</span>${L.map(x=>`<p class="small"><b>${esc(x.occ||"Meal")}</b>${x.time?` · ${esc(fmtClock(new Date("2000-01-01T"+x.time)))}`:""}${x.what?` · ${esc(x.what)}`:""}</p>`).join("")}</div>`:""}</section>
+  ${vHydro()}
+  <div class="card row" style="gap:12px;align-items:center"><div class="grow"><span class="eyebrow">Performance Journal</span><p class="small" style="margin:2px 0 0">${ck?"Today's check-in is done. Edit meals or add photos in the Journal.":"Sleep, soreness and pain: today's 30-second check-in is in the Journal."}</p></div><button class="btn sm" data-go="journal">${ck?"Open":"Check in"}</button></div>`}
 function vEat(){
- const segs=[["plan","Plan"],["prep","Meal prep"],["campus","Campus"],["out","Eat out"],["pack","Pack"],["shop","Groceries"]];
- if(eatSeg!=="glist"&&!segs.some(x=>x[0]===eatSeg))eatSeg=({near:"campus",home:"out",chain:"out",stash:"pack",bag:"pack",road:"pack",grocery:"shop",free:"shop"})[eatSeg]||"plan";
+ const segs=[["journal","Journal"],["plan","Plan & prep"],["campus","Campus"],["out","Eat out"],["road","Road & travel"],["shop","Groceries"]];
+ if(eatSeg==="prep"){eatSeg="plan";planSub="prep"}
+ if(eatSeg!=="glist"&&!segs.some(x=>x[0]===eatSeg))eatSeg=({near:"campus",home:"out",chain:"out",stash:"road",bag:"road",pack:"road",grocery:"shop",free:"shop"})[eatSeg]||"journal";
  const placeCard=p=>{const h=hits(p.a);return `<details class="fold ${h.length?"flag":""}"><summary><span class="fsum"><b>${esc(p.n)}</b>${p.where?`<span class="stamp">${esc(p.where)}</span>`:""}</span>${h.length?`<span class="chip stop">Allergen</span>`:""}</summary>
    <div class="ans"><div class="order"><span class="eyebrow">Train day</span><span>${esc(p.train)}</span><span class="eyebrow">Light day</span><span>${esc(p.light)}</span></div>
    ${p.a&&p.a.length?`<div class="tags">${p.a.map(a=>`<span class="chip ${myAllergens().includes(a)?"stop":""}">${esc(a)}</span>`).join("")}</div>`:""}</div></details>`};
@@ -2204,15 +2224,15 @@ function vEat(){
  const A=myArea();
  let body="";
  if(eatSeg==="glist"){body=glistHTML()}
- else if(eatSeg==="prep"){body=mealPrepHTML()}
+ else if(eatSeg==="journal"){body=eatJournalHTML()}
  else if(eatSeg==="plan"){
-  body=nutPostsHTML()+planHTML();
+  body=`<div class="seg subseg">${[["plan","Meal plan"],["prep","Meal prep"]].map(([k,l])=>`<button data-plansub="${k}" aria-pressed="${planSub===k}">${l}</button>`).join("")}</div>`+(planSub==="prep"?mealPrepHTML():nutPostsHTML()+planHTML());
  }else if(eatSeg==="campus"){
   body=vCampus()+`<section><h2>Near campus</h2>${places("Near campus")}</section>`;
  }else if(eatSeg==="out"){
   body=areaPicker()+(A?areaListHTML(A,"Near you: "+A.short):profile.area==="other"?`<p class="muted small">Your area isn't listed yet. Tell ${esc(S().rdName||"the dietitian")} where you live so we can add it.</p>`:"")+`<section><h2>Chains</h2>${places("Chain")}</section><p class="stamp">Tags show common allergens in each order. Always check the restaurant's allergen guide.</p>`;
- }else if(eatSeg==="pack"){
-  body=vStash()+`<section><h2>Build your bag</h2>${vBag()}</section>${travelHTML()}<section><h2>Road trips</h2><div class="stack" style="gap:8px">${ROAD.map(r=>`<details class="fold"><summary><span class="fsum"><b>${esc(r.n)}</b></span></summary><div class="ans"><p class="small">${esc(r.d)}</p></div></details>`).join("")}</div></section>`;
+ }else if(eatSeg==="road"){
+  body=travelHTML()+`<section><h2>Build your bag</h2>${vBag()}</section>`+vStash()+`<section><h2>Road trips</h2><div class="stack" style="gap:8px">${ROAD.map(r=>`<details class="fold"><summary><span class="fsum"><b>${esc(r.n)}</b></span></summary><div class="ans"><p class="small">${esc(r.d)}</p></div></details>`).join("")}</div></section>`;
  }else{
   body=``+(A?`<div class="card stack"><span class="eyebrow">Shopping near you · ${esc(A.short)}</span><p>${esc(A.shop)}</p></div>`:"")+`<section><h2>Store lists</h2><div class="stack" style="gap:8px">`+GROCERY.map(s=>`<details class="fold"><summary><span class="fsum"><b>${esc(s.n)}</b><span class="stamp">${esc(s.where)}</span></span></summary><div class="ans"><p class="stamp">${esc(s.tip)}</p><ul class="clean small">${s.items.map(i=>`<li>${esc(i)}</li>`).join("")}</ul></div></details>`).join("")+`</div></section>`+
    `<section><h2>Quick recipes</h2><div class="stack" style="gap:8px">${RECIPES.map(r=>`<details class="fold"><summary><span class="fsum"><b>${esc(r.n)}</b><span class="stamp">${esc(r.t)}</span></span></summary><div class="ans"><p class="small">${esc(r.d)}</p></div></details>`).join("")}</div></section>`;
@@ -2429,12 +2449,15 @@ function quickLog(){
 let CK=store.get("checkin",{});
 const PAIN_AREAS=["Head / neck","Shoulder","Elbow / wrist / hand","Back","Hip / groin","Thigh","Knee","Lower leg / ankle / foot","Other"];
 const PAIN_SX=["Swelling","Numbness or tingling","Can't put weight on it","Headache or dizzy"];
+const CK_HELP=["Good sleep","Recovery snack or meal","Water","Stretching or mobility","Foam rolling","Ice or cold tub","Treatment from the ATs","Rest day"];
 function ckFlag(c){if(!c||c.pain!=="Yes")return "";if((c.sx||[]).includes("Headache or dizzy")||c.area==="Head / neck")return "head";if((c.sx||[]).some(x=>x!=="Swelling")||(+c.lvl>=4)||c.isnew==="Yes")return "see";return ""}
 function checkinHTML(d){const c=draft.ck&&draft.ck.d===d?draft.ck:Object.assign({d},CK[d]||{}),saved=!!CK[d]&&!draft.ck;
  const chips=(k,opts,lab)=>`<div class="stack" style="gap:6px"><span class="eyebrow">${lab}</span><div class="choice">${opts.map(o=>`<button type="button" data-ck="${k}" data-v="${esc(String(o))}" aria-pressed="${String(c[k])===String(o)}">${esc(String(o))}</button>`).join("")}</div></div>`;
  if(saved){const f=ckFlag(c);return `<section><h2>Check-in</h2><div class="card stack">
   <div class="ckgrid"><div><span class="eyebrow">Sleep</span><b>${esc(c.sleep||"–")}${c.sleep?" h":""}</b><span class="stamp">${esc(c.sq||"")}</span></div><div><span class="eyebrow">Soreness</span><b>${esc(c.sore||"–")}</b></div><div><span class="eyebrow">Energy</span><b>${esc(c.energy||"–")}</b></div><div><span class="eyebrow">Stress</span><b>${esc(c.stress||"–")}</b></div></div>
   ${c.pain==="Yes"?`<p class="small"><b>Pain:</b> ${esc(c.area||"")} · ${esc(String(c.lvl??""))}/10${c.isnew==="Yes"?" · new":""}${(c.sx||[]).length?" · "+esc(c.sx.join(", ")):""}</p>`:`<p class="small muted">No pain or injury reported.</p>`}
+  ${(c.help||[]).length?`<p class="small"><b>What helped yesterday:</b> ${esc(c.help.join(", "))}</p>`:""}
+  ${c.note?`<p class="small"><b>Note for staff:</b> ${esc(c.note)}</p>`:""}
   ${f?flagHTML(f):""}
   <button class="btn ghost sm" data-ckedit="1" style="align-self:flex-start">Edit check-in</button></div></section>`}
  return `<section><h2>Check-in</h2><div class="card stack ckform">
@@ -2447,6 +2470,8 @@ function checkinHTML(d){const c=draft.ck&&draft.ck.d===d?draft.ck:Object.assign(
   ${chips("pain",["No","Yes"],"Any pain or injury?")}
   ${c.pain==="Yes"?`${chips("area",PAIN_AREAS,"Where?")}${chips("lvl",[0,1,2,3,4,5,6,7,8,9,10],"How bad? (0 = none, 10 = worst)")}${chips("isnew",["Yes","No"],"New since yesterday?")}
    <div class="stack" style="gap:6px"><span class="eyebrow">Any of these?</span><div class="choice">${PAIN_SX.map(o=>`<button type="button" data-cksx="${esc(o)}" aria-pressed="${(c.sx||[]).includes(o)}">${esc(o)}</button>`).join("")}</div></div>${ckFlag(c)?flagHTML(ckFlag(c)):""}`:""}
+  <div class="stack" style="gap:6px"><span class="eyebrow">Yesterday, what helped you recover? (optional)</span><div class="choice">${CK_HELP.map(o=>`<button type="button" data-ckhelp="${esc(o)}" aria-pressed="${(c.help||[]).includes(o)}">${esc(o)}</button>`).join("")}</div></div>
+  <label for="ck-note" class="stack" style="gap:6px"><span class="eyebrow">Note for the staff (optional)</span><textarea id="ck-note" data-cknote="1" rows="2" maxlength="300" placeholder="Anything we should know: a tweak in practice, a rough night, a question">${esc(c.note||"")}</textarea></label>
   <button class="btn block" data-cksave="1" ${c.sleep&&c.sore&&c.energy&&c.pain?"":"disabled"}>Save check-in</button></div></section>`}
 function flagHTML(f){return f==="head"?`<div class="card stack" style="border-left:4px solid var(--stop)!important"><b>Possible concussion signs. Stop activity and tell ${esc(atNames(" or "))} right now.</b><p class="small">Don't practice or play until an athletic trainer clears you.</p><button class="btn sm" data-go="training" data-session="">Go to Training</button></div>`
  :`<div class="card stack" style="border-left:4px solid var(--gold)!important"><b>See ${esc(atNames(" or "))} today.</b><p class="small">New pain, pain 4 or higher, numbness or not being able to put weight on it should be checked before you train.</p></div>`}
@@ -2689,12 +2714,13 @@ document.addEventListener("click",async ev=>{
  if(d.setrehab){const t=isoToday();charge[t]={type:"rehab",done:[]};store.set("charge",charge);toast("Today is set to Rehab day");go("home");return}
  if(d.sportguide){learnSeg="sports";draft.guide=d.sportguide;tab="learn";render();window.scrollTo(0,0);return}
  if(d.guideback){draft.guide=null;render();return}
+ if(d.plansub){planSub=d.plansub;render();return}
  if(d.eatseg){eatSeg=d.eatseg;if(tab!=="eat")go("eat");else render();return}
  if(d.learnseg){learnSeg=d.learnseg;draft.guide=null;render();return}
  if(d.sexseg){sexSeg=d.sexseg;render();return}
  if(d.copy){const el=document.getElementById(d.copy);try{await navigator.clipboard.writeText(el.textContent);toast("Copied")}catch(e){const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r);toast("Selected. Copy it from the menu")}return}
  if(tab==="eat"){if(glistClick(b))return;if(eatSeg==="prep"&&mpClick(b))return;
-  if(d.mpopen){const [k,n]=d.mpopen.split("|");MPB.store=k;const S2=mpStoreObj();const i=S2.r.findIndex(r=>r.n===n);if(i>=0)MPB.one=i;mpbSave();eatSeg="prep";render();scrollTo(0,0);return}}
+  if(d.mpopen){const [k,n]=d.mpopen.split("|");MPB.store=k;const S2=mpStoreObj();const i=S2.r.findIndex(r=>r.n===n);if(i>=0)MPB.one=i;mpbSave();eatSeg="plan";planSub="prep";render();scrollTo(0,0);return}}
  if(tab==="eat"&&eatSeg==="plan"&&planClick(b))return;
  if(d.teamtalk){teamTalk(d.teamtalk);return}
  if(d.print){printOnePager(d.print);return}
@@ -2717,9 +2743,10 @@ document.addEventListener("click",async ev=>{
  if(d.ck){const dd=jDay,c=draft.ck&&draft.ck.d===dd?draft.ck:(draft.ck=Object.assign({d:dd},JSON.parse(JSON.stringify(CK[dd]||{}))));c[d.ck]=d.v;if(d.ck==="pain"&&d.v==="No"){delete c.area;delete c.lvl;delete c.isnew;c.sx=[]}render();return}
  if(d.qlg){draft.qlg=d.qlg;render();return}
  if(d.cksx){const dd=jDay,c=draft.ck&&draft.ck.d===dd?draft.ck:(draft.ck=Object.assign({d:dd},JSON.parse(JSON.stringify(CK[dd]||{}))));c.sx=c.sx||[];const k=c.sx.indexOf(d.cksx);k<0?c.sx.push(d.cksx):c.sx.splice(k,1);render();return}
+ if(d.ckhelp){const dd=jDay,c=draft.ck&&draft.ck.d===dd?draft.ck:(draft.ck=Object.assign({d:dd},JSON.parse(JSON.stringify(CK[dd]||{}))));c.help=c.help||[];const k=c.help.indexOf(d.ckhelp);k<0?c.help.push(d.ckhelp):c.help.splice(k,1);render();return}
  if(d.ckedit){draft.ck=Object.assign({d:jDay},JSON.parse(JSON.stringify(CK[jDay]||{})));render();return}
  if(d.cksave){const c=draft.ck||{};const dd=c.d||jDay;const o={...c};delete o.d;o.at=new Date().toISOString();CK[dd]=o;store.set("checkin",CK);draft.ck=null;
-  staffSend({t:"check",date:dd,sleep:o.sleep||"",sq:o.sq||"",sore:o.sore||"",energy:o.energy||"",stress:o.stress||"",pain:o.pain||"",area:o.area||"",lvl:o.lvl??"",isnew:o.isnew||"",sx:(o.sx||[]).join(", "),flag:ckFlag(o)});
+  staffSend({t:"check",date:dd,sleep:o.sleep||"",sq:o.sq||"",sore:o.sore||"",energy:o.energy||"",stress:o.stress||"",pain:o.pain||"",area:o.area||"",lvl:o.lvl??"",isnew:o.isnew||"",sx:(o.sx||[]).join(", "),flag:ckFlag(o),note:(o.note||"").trim(),helped:(o.help||[]).join(", ")});
   render();toast(ckFlag(o)?"Saved. Please see the athletic trainers.":"Check-in saved.");return}
  if(d.jday){draft.ck=null;jDay=isoShift(jDay,+d.jday);if(jDay>isoToday())jDay=isoToday();draft.jEdit=null;render();return}
  if(d.qlocc){draft.ql.occ=d.qlocc;render();return}
@@ -2749,6 +2776,7 @@ document.addEventListener("click",async ev=>{
 document.addEventListener("input",ev=>{
  const t=ev.target;
  if(t.dataset.ed&&ED){setPath(ED,t.dataset.ed,t.value);return}
+ if(t.dataset.cknote){const dd=jDay,c=draft.ck&&draft.ck.d===dd?draft.ck:(draft.ck=Object.assign({d:dd},JSON.parse(JSON.stringify(CK[dd]||{}))));c.note=t.value.slice(0,300);return}
  if(t.id==="q"){draft.q=t.value;const pos=t.selectionStart;render();const n=document.getElementById("q");n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}
 });
 document.addEventListener("change",async ev=>{

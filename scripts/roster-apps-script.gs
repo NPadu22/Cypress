@@ -17,10 +17,10 @@ const ROSTER_TAB = 'Roster';
 const STAFF_SHEET_ID = '1-Aiua0P9YyE5TI3mu-g9fdhxERPU7Ygfs_DuwwJHQWE';
 
 const STAFF_TABS = {
-  Meals: ['Date', 'Code', 'Name', 'Team', 'Position', 'Meal', 'Time', 'What they ate', 'Gut', 'From meal plan', 'Logged', 'Entry ID'],
+  Meals: ['Date', 'Code', 'Name', 'Team', 'Position', 'Meal', 'Time', 'What they ate', 'Gut', 'From meal plan', 'Logged', 'Entry ID', 'Notes'],
   Hydration: ['Date', 'Code', 'Name', 'Team', 'Position', 'Bottles', 'Bottle (oz)', 'Total (oz)', 'Goal (oz)', 'Updated', 'Key'],
   Programs: ['Date', 'Code', 'Name', 'Team', 'Position', 'Program', 'Type', 'Day', 'Exercise', 'Dose', 'Done at', 'Key'],
-  'Check-ins': ['Date', 'Code', 'Name', 'Team', 'Position', 'Sleep (h)', 'Sleep quality', 'Soreness', 'Energy', 'Stress', 'Pain', 'Where', 'Pain 0-10', 'New', 'Symptoms', 'Flag', 'Updated', 'Key']
+  'Check-ins': ['Date', 'Code', 'Name', 'Team', 'Position', 'Sleep (h)', 'Sleep quality', 'Soreness', 'Energy', 'Stress', 'Pain', 'Where', 'Pain 0-10', 'New', 'Symptoms', 'Flag', 'Updated', 'Key', 'Note for staff', 'Yesterday, what helped']
 };
 
 function doPost(e) {
@@ -37,14 +37,14 @@ function doPost(e) {
     const who = [rosterCode(id, clean(d.code, 8).toUpperCase()), clean(d.name, 80), clean(d.team, 40), clean(d.position, 40)];
     const date = clean(d.date, 10), now = new Date();
     if (t === 'meal') {
-      upsert(tab(ss, 'Meals'), [date].concat(who, [clean(d.occ, 20), clean(d.time, 5), clean(d.what, 120), clean(d.gut, 20), clean(d.plan, 3), now, clean(d.entryId, 40)]), 11);
+      upsert(tab(ss, 'Meals'), [date].concat(who, [clean(d.occ, 20), clean(d.time, 5), clean(d.what, 120), clean(d.gut, 20), clean(d.plan, 3), now, clean(d.entryId, 40), clean(d.note, 200)]), 11);
     } else if (t === 'mealdel') {
       remove(tab(ss, 'Meals'), clean(d.entryId, 40), 11);
     } else if (t === 'water') {
       upsert(tab(ss, 'Hydration'), [date].concat(who, [num(d.bottles), num(d.size), num(d.oz), num(d.goal), now, id + '|' + date]), 10);
     } else if (t === 'check') {
       const flag = clean(d.flag, 6) === 'head' ? 'CONCUSSION SIGNS' : clean(d.flag, 6) === 'see' ? 'See AT today' : '';
-      upsert(tab(ss, 'Check-ins'), [date].concat(who, [clean(d.sleep, 10), clean(d.sq, 10), clean(d.sore, 12), clean(d.energy, 10), clean(d.stress, 10), clean(d.pain, 4), clean(d.area, 30), clean(d.lvl, 3), clean(d.isnew, 4), clean(d.sx, 120), flag, now, id + '|' + date]), 17);
+      upsert(tab(ss, 'Check-ins'), [date].concat(who, [clean(d.sleep, 10), clean(d.sq, 10), clean(d.sore, 12), clean(d.energy, 10), clean(d.stress, 10), clean(d.pain, 4), clean(d.area, 30), clean(d.lvl, 3), clean(d.isnew, 4), clean(d.sx, 120), flag, now, id + '|' + date, clean(d.note, 300), clean(d.helped, 200)]), 17);
     } else if (t === 'prog') {
       upsert(tab(ss, 'Programs'), [date].concat(who, [clean(d.program, 60), clean(d.ptype, 4), clean(d.day, 20), clean(d.ex, 80), clean(d.dose, 40), now, id + '|' + clean(d.key, 120)]), 11);
     } else if (t === 'progdel') {
@@ -111,8 +111,12 @@ function staffSheetId() { const m = String(STAFF_SHEET_ID).match(/\/d\/([a-zA-Z0
 function clean(v, n) { return String(v == null ? '' : v).replace(/[\r\n\t]/g, ' ').trim().slice(0, n).replace(/^[=+\-@]/, "'$&"); }
 function num(v) { const x = Number(v); return isFinite(x) ? x : ''; }
 function tab(ss, name) {
+  const head = STAFF_TABS[name];
   let sh = ss.getSheetByName(name);
-  if (!sh) { sh = ss.insertSheet(name); sh.appendRow(STAFF_TABS[name]); sh.setFrozenRows(1); sh.getRange(1, 1, 1, STAFF_TABS[name].length).setFontWeight('bold'); }
+  if (!sh) { sh = ss.insertSheet(name); sh.appendRow(head); sh.setFrozenRows(1); sh.getRange(1, 1, 1, head.length).setFontWeight('bold'); return sh; }
+  // A tab made by an older version of this script gets the new column headers added at the end.
+  const have = sh.getLastColumn();
+  if (have < head.length) sh.getRange(1, have + 1, 1, head.length - have).setValues([head.slice(have)]).setFontWeight('bold');
   return sh;
 }
 function upsert(sh, row, keyCol) {
