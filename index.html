@@ -114,6 +114,7 @@ section{display:flex;flex-direction:column;gap:12px}
 :is(.seg,.qltabs).ov.mid{-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.25),#000 10%,#000 84%,rgba(0,0,0,.25));mask-image:linear-gradient(90deg,rgba(0,0,0,.25),#000 10%,#000 84%,rgba(0,0,0,.25))}
 :is(.seg,.qltabs).ov.end{-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.25),#000 16%);mask-image:linear-gradient(90deg,rgba(0,0,0,.25),#000 16%)}
 body[data-gameday="1"] :is(.seg,.qltabs).ov{background-image:linear-gradient(#FED41F,#FED41F),linear-gradient(rgba(254,212,31,.2),rgba(254,212,31,.2))}
+.ck-miss{margin:0;color:var(--muted,#5b6b80)}.ck-miss b{color:#003876}
 .subseg{margin-top:-2px}.subseg button{padding:6px 14px;font-size:.8rem}
 body[data-tab="eat"] .subseg{counter-reset:none}body[data-tab="eat"] .subseg button{counter-increment:none;background:transparent!important;color:#003876!important;border:1.5px solid #003876!important;flex-direction:row}body[data-tab="eat"] .subseg button::before{content:none}
 body[data-tab="eat"] .subseg button[aria-pressed="true"]{background:#FED41F!important;border-color:#FED41F!important}
@@ -2472,7 +2473,7 @@ function checkinHTML(d){const c=draft.ck&&draft.ck.d===d?draft.ck:Object.assign(
    <div class="stack" style="gap:6px"><span class="eyebrow">Any of these?</span><div class="choice">${PAIN_SX.map(o=>`<button type="button" data-cksx="${esc(o)}" aria-pressed="${(c.sx||[]).includes(o)}">${esc(o)}</button>`).join("")}</div></div>${ckFlag(c)?flagHTML(ckFlag(c)):""}`:""}
   <div class="stack" style="gap:6px"><span class="eyebrow">Yesterday, what helped you recover? (optional)</span><div class="choice">${CK_HELP.map(o=>`<button type="button" data-ckhelp="${esc(o)}" aria-pressed="${(c.help||[]).includes(o)}">${esc(o)}</button>`).join("")}</div></div>
   <label for="ck-note" class="stack" style="gap:6px"><span class="eyebrow">Note for the staff (optional)</span><textarea id="ck-note" data-cknote="1" rows="2" maxlength="300" placeholder="Anything we should know: a tweak in practice, a rough night, a question">${esc(c.note||"")}</textarea></label>
-  <button class="btn block" data-cksave="1" ${c.sleep&&c.sore&&c.energy&&c.pain?"":"disabled"}>Save check-in</button></div></section>`}
+  ${(m=>m.length?`<p class="small ck-miss">To save, answer: <b>${m.join(", ")}</b></p><button class="btn block" data-cksave="1" disabled>Save check-in</button>`:`<button class="btn block" data-cksave="1">Save check-in</button>`)([["sleep","hours of sleep"],["sore","muscle soreness"],["energy","energy"],["pain","any pain or injury"]].filter(([k])=>!c[k]).map(x=>x[1]))}</div></section>`}
 function flagHTML(f){return f==="head"?`<div class="card stack" style="border-left:4px solid var(--stop)!important"><b>Possible concussion signs. Stop activity and tell ${esc(atNames(" or "))} right now.</b><p class="small">Don't practice or play until an athletic trainer clears you.</p><button class="btn sm" data-go="training" data-session="">Go to Training</button></div>`
  :`<div class="card stack" style="border-left:4px solid var(--gold)!important"><b>See ${esc(atNames(" or "))} today.</b><p class="small">New pain, pain 4 or higher, numbness or not being able to put weight on it should be checked before you train.</p></div>`}
 function ckSlpNum(v){return v==="5 or less"?5:v==="9+"?9:+v||0}
